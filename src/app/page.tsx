@@ -8,7 +8,7 @@ import ErrorToast from '@/components/ErrorToast'
 function Navbar() {
   return (
     <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-sm border-b border-gray-100">
-      <div className="max-w-5xl mx-auto px-4 h-16 grid grid-cols-3 items-center">
+      <div className="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between md:grid md:grid-cols-3 md:items-center">
         <Logo />
         <nav className="hidden md:flex justify-center">
           <a
@@ -166,10 +166,10 @@ export default function HomePage() {
 
               {/* Text */}
               <div className="flex-1 text-center lg:text-left">
-                <h1 className="font-display font-black text-navy text-4xl md:text-5xl xl:text-6xl leading-[1.1] tracking-tight">
+                <h1 className="font-display font-black text-navy text-2xl sm:text-4xl md:text-5xl xl:text-6xl leading-[1.1] tracking-tight">
                   Quedar con amigos no debería ser tan complicado.
                 </h1>
-                <div className="font-body text-gray-600 mt-5 text-lg leading-relaxed max-w-md mx-auto lg:mx-0 space-y-3">
+                <div className="font-body text-gray-600 mt-4 text-sm sm:text-base md:text-lg leading-relaxed max-w-md mx-auto lg:mx-0 space-y-3">
                   <p>
                     Tú con Google Calendar. Él con una foto del horario de clases. Ella de memoria. Un desastre solo quedar para tomar un café.
                   </p>
