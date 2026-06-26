@@ -5,6 +5,14 @@ export type TimeSlot = {
   available: boolean
 }
 
+export type AnalysisResult = {
+  slots: TimeSlot[]
+  invalid_input?: true
+  invalid_reason?: string
+  needs_clarification?: true
+  clarification_question?: string
+}
+
 export type Room = {
   id: string
   name: string

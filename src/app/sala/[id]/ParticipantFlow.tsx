@@ -439,6 +439,7 @@ function F5View({
   onAnalyze,
   analyzing,
   geminiError,
+  clarificationQuestion,
   onDismissError,
   roomId,
   participantId,
@@ -449,6 +450,7 @@ function F5View({
   onAnalyze: (type: InputType, content: string) => void
   analyzing: boolean
   geminiError: string | null
+  clarificationQuestion: string | null
   onDismissError: () => void
   roomId: string
   participantId: string
@@ -474,10 +476,18 @@ function F5View({
         ))}
       </div>
 
-      {/* Gemini / API error */}
+      {/* invalid_input or API error — content unrelated to scheduling */}
       {geminiError && (
         <div className="bg-red-50 border border-red-200 rounded-xl px-4 py-3">
           <p className="font-body text-red-600 text-sm">{geminiError}</p>
+        </div>
+      )}
+
+      {/* needs_clarification — message is about scheduling but too vague */}
+      {!geminiError && clarificationQuestion && (
+        <div className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 space-y-1">
+          <p className="font-body text-amber-700 text-sm font-semibold">Necesitamos un poco más de detalle</p>
+          <p className="font-body text-amber-700 text-sm">{clarificationQuestion}</p>
         </div>
       )}
 
@@ -850,10 +860,12 @@ export default function ParticipantFlow({
       : null,
   )
   const [geminiError, setGeminiError] = useState<string | null>(null)
+  const [clarificationQuestion, setClarificationQuestion] = useState<string | null>(null)
   const [saveError, setSaveError] = useState<string | null>(null)
 
   async function handleAnalyze(inputType: InputType, content: string) {
     setGeminiError(null)
+    setClarificationQuestion(null)
     setStage('analyzing')
 
     try {
@@ -872,12 +884,30 @@ export default function ParticipantFlow({
       const json = (await res.json()) as ApiResponse<{
         extracted_slots: TimeSlot[]
         raw_transcript: string | null
+        invalid_input?: true
+        invalid_reason?: string
+        needs_clarification?: true
+        clarification_question?: string
       }>
 
       if (!res.ok || json.error || !json.data) {
         setGeminiError(json.error ?? 'No pudimos analizar tu disponibilidad. Intenta de nuevo.')
         setStage('f5')
         setActiveTab('text')
+        return
+      }
+
+      // Content has no scheduling info (photo of a dog, insult, recipe, etc.)
+      if (json.data.invalid_input) {
+        setGeminiError(json.data.invalid_reason ?? 'El contenido no parece tener información de disponibilidad.')
+        setStage('f5')
+        return
+      }
+
+      // Message is about scheduling but too vague to extract reliable slots
+      if (json.data.needs_clarification) {
+        setClarificationQuestion(json.data.clarification_question ?? '¿Puedes ser más específico sobre cuándo puedes?')
+        setStage('f5')
         return
       }
 
@@ -939,6 +969,7 @@ export default function ParticipantFlow({
     setActiveTab(flowData?.inputType ?? 'text')
     setFlowData(null)
     setGeminiError(null)
+    setClarificationQuestion(null)
     setSaveError(null)
     setStage('f5')
   }
@@ -984,7 +1015,8 @@ export default function ParticipantFlow({
                 onAnalyze={handleAnalyze}
                 analyzing={false}
                 geminiError={geminiError}
-                onDismissError={() => setGeminiError(null)}
+                clarificationQuestion={clarificationQuestion}
+                onDismissError={() => { setGeminiError(null); setClarificationQuestion(null) }}
                 roomId={roomId}
                 participantId={participantId}
                 calendarError={calendarError}

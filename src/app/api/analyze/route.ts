@@ -8,7 +8,14 @@ import {
 import { getTodayLima } from '@/lib/utils'
 import type { ApiResponse, TimeSlot } from '@/types'
 
-type ResponseData = { extracted_slots: TimeSlot[]; raw_transcript: string | null }
+type ResponseData = {
+  extracted_slots: TimeSlot[]
+  raw_transcript: string | null
+  invalid_input?: true
+  invalid_reason?: string
+  needs_clarification?: true
+  clarification_question?: string
+}
 
 const WEEKDAYS_ES = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado']
 
@@ -51,10 +58,10 @@ export async function POST(
       if (content.trim().length < 10) {
         return err(400, 'El texto es demasiado corto (mínimo 10 caracteres).')
       }
-      const slots = await analyzeTextAvailability(
+      const { slots, ...flags } = await analyzeTextAvailability(
         content, name, date_range_start, date_range_end, today, getTodayWeekday(),
       )
-      return NextResponse.json({ data: { extracted_slots: slots, raw_transcript: null }, error: null })
+      return NextResponse.json({ data: { extracted_slots: slots, raw_transcript: null, ...flags }, error: null })
     }
 
     // ── Photo ─────────────────────────────────────────────────────────────────
@@ -63,16 +70,10 @@ export async function POST(
       if (!match) return err(400, 'Formato de imagen inválido.')
       const [, mimeType, base64] = match
 
-      const result = await analyzePhotoAvailability(
+      const { slots, ...flags } = await analyzePhotoAvailability(
         base64, mimeType, date_range_start, date_range_end, today,
       )
-
-      // Gemini returns { error: "no_se_pudo_leer" } when image is unreadable
-      if (!Array.isArray(result)) {
-        return err(422, 'No pudimos leer la imagen. Intenta con una foto más clara o usa texto.')
-      }
-
-      return NextResponse.json({ data: { extracted_slots: result, raw_transcript: null }, error: null })
+      return NextResponse.json({ data: { extracted_slots: slots, raw_transcript: null, ...flags }, error: null })
     }
 
     // ── Voice ─────────────────────────────────────────────────────────────────
@@ -88,10 +89,10 @@ export async function POST(
       }
 
       // Step 2: analyze transcript as text
-      const slots = await analyzeTextAvailability(
+      const { slots, ...flags } = await analyzeTextAvailability(
         transcript, name, date_range_start, date_range_end, today, getTodayWeekday(),
       )
-      return NextResponse.json({ data: { extracted_slots: slots, raw_transcript: transcript }, error: null })
+      return NextResponse.json({ data: { extracted_slots: slots, raw_transcript: transcript, ...flags }, error: null })
     }
 
     return err(400, 'Tipo de input no soportado.')
